@@ -81,6 +81,7 @@ At our scale, statistical significance is meaningless (any non-zero effect is "s
 - [ ] The shuffled-label placebo shows a materially smaller lift than faces.
 - [ ] Time-matching on vs. off; the per-pair publish-date gap is reported; the headline survives the restriction.
 - [ ] Detector-validation gate passed (overall recall above floor, miss rate not trending across the views range, misses not piled in one hard style at one end) before any of the above.
+- [ ] Headline holds when reported separately for short (≤ ~3 min) vs. longer videos (the long-form filter change of 2026-06-12; see Transparent Changes).
 
 ## What has to be true to publish
 
@@ -92,4 +93,4 @@ The headline is publishable as a positive finding only if it holds under at leas
 
 > A pre-registration is a plan, not a prison. Every change after the tag is logged here with date and reason. An empty section means none.
 
-- (none yet)
+- **2026-06-12, corrected how the long-form filter is computed (the cohort definition is unchanged).** The cohort was always "long-form, organic, public videos." We had operationalized "long-form" with two stacked rules: a long-form content-type label *and* a duration floor (over ~3 minutes). The floor was a redundant backstop, and it was over-excluding: the content-type label already separates long-form from Shorts on short videos by thumbnail orientation (horizontal counts as long-form), so the duration floor was discarding short horizontal long-form videos that already met the intended criterion. We removed the floor and rely on the content-type label alone, recovering those videos. The intended population is the same; we stopped under-counting it. We add a robustness check reporting the within-channel effect separately for short (≤ ~3 min) and longer videos; the headline must hold in both. That split also surfaces the one risk this introduces: the orientation classifier (not a hard duration gate) now decides which short videos qualify, so if its errors correlated with both face presence and views, the two partitions would diverge.
