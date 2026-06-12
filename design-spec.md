@@ -26,11 +26,11 @@ Every finding is correlational. A face is a creator's choice; we observe it, we 
 
 Latest known total views divided by days since publish. Heavily skewed by viral videos, so we report medians and the primary comparison is rank-based (one outlier can't swing it); a log-scale version is a secondary check.
 
-**Low-view rule:** drop videos below a small view floor and report the drop count per side. An imbalance is a finding; floor-drop rates are also reported *within the same-period cells* (§5), since asymmetric attrition inside a cell biases that cell's contrast toward zero. Floor locked in the pre-reg.
+**Low-view rule:** drop videos below a small view floor and report the drop count per side. An imbalance is a finding; floor-drop rates are also reported *within the matched pairs* (§5), since asymmetric attrition biases the matched contrast toward zero. Floor locked in the pre-reg.
 
 **Limitations:** views-per-day is dominated by the early-life spike and measures total views, not watch-time. It can't see deleted/private videos (survivorship). A face may win the click without improving retention, which views-per-day can't separate.
 
-**Age/timing trap (drives the §5 design).** Because views-per-day divides by age, if a channel's face videos cluster in a different period than its no-face videos (either direction), the timing gap leaks into the comparison. The same-period design removes it; we report the per-channel publish-date gap as a diagnostic.
+**Age/timing trap (drives the §5 design).** Because views-per-day divides by age, if a channel's face videos cluster in a different period than its no-face videos (either direction), the timing gap leaks into the comparison. The time-matched design removes it; we report the per-pair publish-date gap as a diagnostic.
 
 ## 4. Inclusion / exclusion
 
@@ -56,7 +56,7 @@ We classify each variable before controlling, because controlling the wrong one 
 |---|---|---|
 | Channel size | confounder | Absorbed by the within-channel design. |
 | Niche | confounder | Absorbed (a channel is ~one niche). |
-| Era / period | confounder | Handled by the same-period restriction + a publish-year sensitivity. |
+| Era / period | confounder | Handled by the time-matched design + a publish-year sensitivity. |
 | Video length | possible confounder | Sensitivity covariate, with/without. |
 | Click-through rate | mediator | No, controlling it erases the effect. |
 | Recommendation-shelf placement | collider | Never, controlling it manufactures correlation. |
@@ -64,11 +64,11 @@ We classify each variable before controlling, because controlling the wrong one 
 
 **The "it's just topic" critique.** The obvious attack: creators put faces on reaction/personal videos and plain text on tutorials, so we'd be measuring topic. The within-channel comparison removes stable traits but not the time-varying choices bundled with a face. We tighten against it:
 
-- **Primary design:** compare face vs. no-face videos from the same channel in the same period. Holds era/phase fixed and defuses the §3 timing trap.
-- **Feasibility gate (locked before touching views).** The same-period cell needs both styles within one channel-quarter, which many switcher channels lack (style changes often persist across quarters). We count the channels and videos contributing at least one such cell, as a pre-outcome check on the holdout. If contributing channels fall below the locked threshold, the primary window widens to same-half-year nearest-in-time matching (window locked in the pre-reg, not chosen after seeing the count). Same-quarter stays primary only if the check passes.
+- **Primary design:** match each face video to the temporally nearest no-face video of the same channel within ±120 days, and compare the matched pairs. Holds era/phase fixed and defuses the §3 timing trap. We match in time rather than bucketing by calendar quarter to avoid an arbitrary grid where videos a few weeks apart fall on opposite sides of a boundary.
+- **Feasibility gate (locked before touching views).** A channel contributes only if a face video has a no-face match inside the window; many switcher channels change style across months and may lack one. We count contributing channels on the holdout before any outcome number. If fewer than 30 contribute, the window widens once to ±240 days; below 30 again, the result is inconclusive. (30 is the bootstrap-stability floor.)
 - **Robustness:** re-run within the same content format (and topic group where available). Survival weakens "it's just topic"; collapse is itself the finding.
 - **Sensitivity:** the effect with and without publish-year and video length.
-- **Placebo (negative control):** shuffle the face flag among videos *inside each same-period cell*, preserving the cell's face rate but breaking the video-to-flag link, and run the identical pipeline. A non-zero lift there means the pipeline manufactures lift from the cell structure; faces beating this shuffled baseline is the real test. (A content placebo like thumbnail color is rejected: color plausibly affects clicks, so it isn't outcome-inert.)
+- **Placebo (negative control):** shuffle the face flag among the videos *within each channel's matched sets*, preserving the local face rate but breaking the video-to-flag link, and run the identical pipeline. A non-zero lift there means the pipeline manufactures lift from the matching structure; faces beating this shuffled baseline is the real test. (A content placebo like thumbnail color is rejected: color plausibly affects clicks, so it isn't outcome-inert.)
 
 **Locked headline wording** (we keep these qualifiers even when the number lands clean):
 
@@ -80,7 +80,7 @@ The bare "videos with a face do better within a channel" is not allowed as a hea
 
 Hold out a fixed ~20% of qualifying channels by a deterministic function of the channel, locked before exploration. All exploration, detector tuning, and robustness happen on the other 80%; the headline is computed once on the holdout.
 
-Split by whole channels, never random videos (a random-video split puts the same channel on both sides and leaks its signal). Previously-looked-at channels are forced onto the exploration side. Faces is a global feature (not per-channel tuned), so whole-channel holdout is the right unit. The headline re-runs the within-channel same-period comparison inside the holdout channels, with a channel-resampled interval.
+Split by whole channels, never random videos (a random-video split puts the same channel on both sides and leaks its signal). Previously-looked-at channels are forced onto the exploration side. Faces is a global feature (not per-channel tuned), so whole-channel holdout is the right unit. The headline re-runs the within-channel time-matched comparison inside the holdout channels, with a channel-resampled interval.
 
 ## 7. Face count: presence vs. intensity
 
@@ -93,7 +93,7 @@ Split by whole channels, never random videos (a random-video split puts the same
 
 At our scale everything is statistically "significant," so the thresholds are the study.
 
-- **Presence decision rule:** (a) the channel-resampled 95% interval excludes 0 (the effect is real), AND (b) the point estimate reaches **+10%** (it is meaningful). "Present but trivial" = real but under +10%. **"Inconclusive"** = interval wide enough that +10% sits inside it (a power failure, reported as inconclusive, never as a null). The §5 feasibility gate pre-registers the holdout cell count needed to resolve +10%; if unmet, the result is inconclusive, not trivial.
+- **Presence decision rule:** (a) the channel-resampled 95% interval excludes 0 (the effect is real), AND (b) the point estimate reaches **+10%** (it is meaningful). "Present but trivial" = real but under +10%. **"Inconclusive"** = interval wide enough that +10% sits inside it (a power failure, reported as inconclusive, never as a null). If the §5 feasibility gate stays under 30 contributing channels even at the widened window, the result is inconclusive, not trivial.
 - **Count:** each additional-face step must move the median **≥ 5%** with its interval clear of 0 to count as a real step.
 - **Cell minimums are in distinct channels, not videos** (channels are the independent unit).
 - **Anti-fishing:** exactly two confirmatory analyses (presence, count shape), each one pre-specified spec on the holdout. Everything else (age cutoffs, format on/off, length covariate, subgroups) is robustness meant to show the headline doesn't move; subgroups are FDR-corrected and labeled exploratory. We keep a registry of every run. The winner's curse is defused by the holdout, provided the primary spec and the feasibility-gate fallback are locked before the holdout is touched.
@@ -105,14 +105,14 @@ Any "X% of top-viewed videos use faces" chart ships the paired "X% of all videos
 ## 10. Generalization
 
 - **Sampling frame:** our channels are not a random sample of YouTube; they entered through our own funnel and skew business/creator-economy, English, mid-to-large.
-- **Distributions reported twice:** size and niche distributions for all qualifying channels *and* for the narrower subset contributing to the primary same-period estimate, so the disclosed representativeness matches the actual estimand.
+- **Distributions reported twice:** size and niche distributions for all qualifying channels *and* for the narrower subset contributing to the primary time-matched estimate, so the disclosed representativeness matches the actual estimand.
 - **Effect by niche:** reported as a spread across niches (median + range), not one blended number.
 
 ## 11. Data release (de-identified, ToS-compliant)
 
 Per the lab-wide rule in the pre-registration protocol:
 
-- **De-identified row dataset** alongside the aggregate tables. One row per video: hashed channel key, hashed video key, face-presence flag, face count, views-per-day, publish quarter, niche. Keys are one-way keyed hashes (secret salt, never published), so a replicator sees which rows share a channel but can't recover the real IDs.
+- **De-identified row dataset** alongside the aggregate tables. One row per video: hashed channel key, hashed video key, face-presence flag, face count, views-per-day, publish month, niche. (Publish *month*, not exact date, so the ±120-day matching is reproducible while the date isn't a fingerprint.) Keys are one-way keyed hashes (secret salt, never published), so a replicator sees which rows share a channel but can't recover the real IDs.
 - **Why not raw IDs:** YouTube's API terms prohibit republishing their data keyed to real video/channel IDs with derived columns.
 - **What it proves:** the statistics, not the measurement. A replicator can re-run our comparison and catch a coding error but can't re-verify our labels or view counts (that's the detector gate's job).
 - **Re-identification isn't a risk:** views-per-day is a point-in-time snapshot, unrepeatable, so rows can't be matched back from anyone's own YouTube copy.
@@ -134,9 +134,9 @@ A content-read feature can't leak the outcome into itself, but a views-correlate
 - [x] Within-channel association; prior exposure in one line
 - [x] Unit (video) + clustering (channel as resampling unit; aggregate + clustered-error + mixed-effects)
 - [x] "Who it's about" limit; mix/always/never split reported as counts
-- [x] Outcome (rank-based + log, medians); low-view rule with in-cell attrition reporting; age/timing trap
+- [x] Outcome (rank-based + log, medians); low-view rule with in-match attrition reporting; age/timing trap
 - [x] Filters with rationale; ad-classifier exclusion rate by face-presence reported; channel-must-vary
-- [x] Confounders classified; "it's just topic" defused by same-period design + feasibility gate/fallback + permutation placebo
+- [x] Confounders classified; "it's just topic" defused by time-matched design (±120d, ±240d fallback, 30-channel gate) + permutation placebo
 - [x] Count plan: presence vs. intensity, distinct-channel binning, per-channel trend test, format handling
 - [x] Thresholds with explicit real/trivial/**inconclusive** decision rule; cell floors; anti-fishing
 - [x] Base-rate pairing; holdout by channel; detector gate; generalization reported on the contributing subset; ToS-checked release
