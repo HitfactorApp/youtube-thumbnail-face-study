@@ -3,7 +3,7 @@
 > The analysis plan, fixed and publicly tagged (`v0-preregistration`) before any view data was queried. The tagged commit is the audit trail.
 > Deviations after this point are allowed but logged in the Transparent Changes section at the bottom.
 
-**Status:** PRE-REGISTERED (tagged v0-preregistration, 2026-06-12)
+**Status:** DRAFT (becomes PRE-REGISTERED on the tagged commit)
 **Design:** [design-spec.md](./design-spec.md)
 
 ## Prior exposure (stated honestly)
@@ -15,7 +15,7 @@ We have looked at faces in thumbnails before, on limited datasets and in a limit
 A predictor is circular only if the outcome (views) feeds back into how the predictor is computed for the same video. It does not here:
 
 - **Face presence** and **face count** are read from the thumbnail image by a face detector. No view, watch-time, or engagement data is an input at any stage. There is no path from a video's views into its own face label.
-- The **placebo feature** (a thumbnail property with no plausible link to views, e.g. "mostly blue") is likewise read from pixels only, and is used as a negative control, never as a headline.
+- The **placebo** is a within-cell label permutation (the face flag shuffled among videos inside each same-period cell, see Primary analysis), not a content feature. It is a negative control, never a headline.
 
 So this is content-derived measurement, not a circular score. The analogous risk for this kind of feature is not circularity but a biased detector, addressed by the detector-validation gate in the design spec.
 
@@ -32,7 +32,8 @@ So this is content-derived measurement, not a circular score. The analogous risk
 - **Predictor:** face present vs. absent, where "present" means the detector finds at least one face at or above a confidence threshold fixed by the detector-validation gate before any outcome query. (The chosen threshold is recorded here; a change is a logged deviation.)
 - **Outcome:** views-per-day = a video's latest total views divided by days since publish.
 - **How the outcome is compared (and the zero-view rule):** the primary comparison is **rank-based** (a per-channel median difference, the Hodges-Lehmann estimator, that depends only on the order of videos, so a single viral outlier cannot swing it). It needs no log and no arbitrary floor. Videos below a small view floor (candidate: fewer than 10 total views) are dropped, and the count dropped is reported separately for face and no-face videos, because an imbalance there is itself a finding. A log-scale version is reported only to show the headline is stable to the transform.
-- **Same-period restriction (this is what makes it the primary design, not a bare within-channel comparison):** face and no-face videos are compared **within the same channel and the same publish-quarter**. Operationally, the difference is computed inside each channel-and-quarter cell that has at least one video on each side, then those cells aggregate to a per-channel value, then channels aggregate to the headline. This holds the era and the channel's phase roughly fixed. It removes a specific trap: because views-per-day divides by age, if a channel's face videos happen to cluster in a different time period than its no-face videos (in either direction, we assume nothing about which), that timing gap would otherwise leak into the comparison. We also measure it directly (next item).
+- **Same-period restriction (this is what makes it the primary design, not a bare within-channel comparison):** face and no-face videos are compared **within the same channel and the same publish-quarter**. The difference is computed inside each channel-and-quarter cell that has at least one video on each side, aggregated to a per-channel value, then across channels to the headline. This holds era and channel phase roughly fixed and removes the age/timing trap (a channel's face and no-face videos clustering in different periods, either direction).
+- **Feasibility gate + locked fallback (a pre-registered fork, locked before the holdout is touched):** many switcher channels change thumbnail style across quarters, not within one, so they have no same-quarter both-style cell. Before any outcome number, we count, on the holdout, the channels and videos contributing at least one such cell. If contributing channels fall below **[N, locked here]**, the primary window widens from same-quarter to **same-half-year nearest-in-time matching** (each face video paired to the temporally nearest no-face video of the same channel within a **[fixed window, locked here]**). Same-quarter remains primary only if the count meets the threshold. The trigger and the fallback window are both fixed now, not chosen after seeing the count.
 - **Headline number:** the median across qualifying channels of the within-channel, same-period face-to-no-face views ratio, reported as a percent difference, with the channel-resampled interval.
 - **Confounder handling:** the lead specification compares within channel and within time period, which absorbs channel size, niche, and era automatically. A pooled all-channels model that controls channel size, niche, video length, and publish year explicitly is reported as a deliberately more-confounded point of comparison. We do **not** control click-through rate (a mediator, on the path) or recommendation-shelf placement (a collider).
 - **Shape test for count:** each count bin vs. the one-face reference, plus a formal monotone-trend test (Jonckheere-Terpstra), plus a smoothed (LOESS) curve of views against count among face videos as a visual.
@@ -40,7 +41,7 @@ So this is content-derived measurement, not a circular score. The analogous risk
 ## Secondary / exploratory analyses
 
 - **Count curve:** among face videos only, bins 1 / 2 / 3 / 4+, collapsing the top bin upward until each remaining bin holds enough distinct channels (candidate: at least 30) and enough videos (candidate: at least 200). Absolute median views-per-day per bin with a channel-resampled interval, each vs. the one-face reference. The primary count comparison holds *content format* constant, because count tracks format (podcasts, panels) far more strongly than presence does.
-- **Placebo / negative control:** the identical within-channel, same-period pipeline run on the placebo feature. If the placebo lift is about the same as the face lift, the face result is consistent with bundled-choice confounding and we say so; if faces clearly beat the placebo, that critique weakens.
+- **Placebo / negative control:** shuffle the face flag among videos *inside each same-period cell* (preserving the cell's face rate, breaking the video-to-flag link) and run the identical pipeline. A non-zero lift means the pipeline manufactures an effect from the cell structure itself; faces clearly beating this shuffled baseline is the real test. (A content placebo like thumbnail color is rejected: color plausibly affects clicks, so it is not outcome-inert.)
 - **Per-niche effect:** the spread of the presence effect across niches (median and range). Exploratory.
 - **Multiple-comparisons control:** the two primary tests (presence, count shape) are confirmatory. Every other comparison (per-niche, per-size, each robustness fork) is exploratory and corrected for false-discovery rate at q = 0.10 across that family. We keep a lab-wide registry of every analysis run.
 
@@ -50,7 +51,7 @@ The rank-based primary comparison is inherently robust to viral outliers (nothin
 
 ## Practical-significance thresholds (declared now)
 
-- **Presence:** the within-channel, same-period effect must clear **+10% median views-per-day** to be called meaningful. Below +10% (or any negative estimate) it is reported as "present but trivial" or "no meaningful association," never as support for "put a face on it."
+- **Presence decision rule:** (a) the channel-resampled 95% interval must exclude 0 (the effect is real), AND (b) the point estimate must reach **+10% median views-per-day** (it is meaningful). "Present but trivial" = real but under +10%. **"Inconclusive"** = the interval is wide enough that +10% falls inside it (a power failure, reported as inconclusive, never as a null or as "put a face on it" support). If the feasibility gate's holdout cell count is unmet, the result is inconclusive, not trivial.
 - **Count:** each additional-face step must move the median by at least **5%**, with its interval clear of zero, to count as a real step. Otherwise the curve is reported as flat past presence.
 
 ## Locked holdout
@@ -74,13 +75,14 @@ At our scale, statistical significance is meaningless (any non-zero effect is "s
 - [ ] Pooled vs. confounder-adjusted vs. within-channel results compared side by side.
 - [ ] Three analyses (log / rank-robust / winsorized) agree.
 - [ ] Intervals from the three uncertainty methods (per-channel-aggregate, clustered-error, mixed-effects) agree.
-- [ ] The placebo feature shows a materially smaller lift than faces.
+- [ ] Feasibility gate: enough holdout channels contribute same-period cells; otherwise the fallback window applies (locked) or the result is inconclusive.
+- [ ] The shuffled-label placebo shows a materially smaller lift than faces.
 - [ ] Same-period restriction on vs. off; the face/no-face publish-date gap is reported; the headline survives the restriction.
 - [ ] Detector-validation gate passed (overall recall above floor, miss rate not trending across the views range, misses not piled in one hard style at one end) before any of the above.
 
 ## What has to be true to publish
 
-The headline is publishable only if it holds under at least two alternative specifications and within major subgroups, the holdout re-run clears the +10% threshold with an interval excluding it, the placebo lift is materially smaller, and the detector gate passed. A finding that flips under reasonable alternatives or fails to beat the placebo is demoted to exploratory or cut.
+The headline is publishable as a positive finding only if it holds under at least two alternative specifications and within major subgroups, the holdout re-run meets the presence decision rule above (interval excludes 0, point estimate ≥ +10%), the feasibility gate passed (otherwise the result is inconclusive, not a finding), faces clearly beat the shuffled-label placebo, and the detector gate passed. A result that flips under reasonable alternatives, fails to beat the placebo, or comes back inconclusive is reported as such, not dressed up as a null or a finding.
 
 ---
 
