@@ -38,7 +38,7 @@ Each filter is a bias decision:
 
 | Filter | Rule | Why |
 |---|---|---|
-| Traffic | Exclude videos our classifier flags as ad-driven; keep the rest | We don't have YouTube's traffic-source breakdown; we have a model that distinguishes ad-driven from organic. Ad-driven views don't test whether the thumbnail earned the click. (Model-derived, so it carries the same build-quality caveat as the detector.) |
+| Traffic | Exclude videos our classifier flags as ad-driven | Ad-driven views don't test whether the thumbnail earned the click. |
 | Format | Long-form only; drop videos under ~3 minutes | Shorts are a fundamentally different thumbnail surface. The duration floor also catches mislabeled Shorts. |
 | Visibility | Public, not hidden or deleted | Not audience-facing otherwise. |
 | Recency | Published within 5 years | Keeps views-per-day comparable across thumbnail/algorithm eras. |
