@@ -41,17 +41,17 @@ So this is content-derived measurement, not a circular score. The analogous risk
 ## Secondary / exploratory analyses
 
 - **Count curve:** among face videos only, bins 1 / 2 / 3 / 4+, collapsing the top bin upward until each remaining bin holds enough distinct channels (candidate: at least 30) and enough videos (candidate: at least 200). Absolute median views-per-day per bin with a channel-resampled interval, each vs. the one-face reference. The primary count comparison holds *content format* constant, because count tracks format (podcasts, panels) far more strongly than presence does.
-- **Placebo / negative control:** shuffle the face flag among the videos *within each channel's matched-in-time sets* (preserving the local face rate, breaking the video-to-flag link) and run the identical pipeline. A non-zero lift means the pipeline manufactures an effect from the matching structure itself; faces clearly beating this shuffled baseline is the real test. (A content placebo like thumbnail color is rejected: color plausibly affects clicks, so it is not outcome-inert.)
+- **Placebo / negative control:** shuffle the face flag among the videos *within each channel's matched-in-time sets* (preserving the local face rate, breaking the video-to-flag link) and run the identical pipeline. A non-zero lift means the pipeline manufactures an effect from the matching structure itself; faces clearly beating this shuffled baseline is the real test. It tests only the matching structure, not the topic confound: the shuffle breaks the face/topic link the "it's just topic" critique relies on. Topic is addressed only partially (by the time-matched design and the within-format run) and stays a stated residual confounder. (A content placebo like thumbnail color is rejected: color plausibly affects clicks, so it is not outcome-inert.)
 - **Per-niche effect:** the spread of the presence effect across niches (median and range). Exploratory.
 - **Multiple-comparisons control:** the two primary tests (presence, count shape) are confirmatory. Every other comparison (per-niche, per-size, each robustness fork) is exploratory and corrected for false-discovery rate at q = 0.10 across that family. We keep a lab-wide registry of every analysis run.
 
 ## Outlier handling (decided in advance)
 
-The rank-based primary comparison is inherently robust to viral outliers (nothing is discarded; rank limits their leverage). For the log-scale and pooled robustness versions we additionally report three analyses, log-scale, rank/robust, and winsorized at the 99th percentile, and require them to agree in sign and rough size. Viral videos are signal, not noise, and are never dropped on outlier grounds; the only rows removed are the sub-floor view drops and the duration/Shorts exclusions, both counted.
+The rank-based primary comparison is inherently robust to viral outliers (nothing is discarded; rank limits their leverage). We report all three legs of the standard outlier check, log-scale, rank/robust, and winsorized at the 99th percentile, and require them to agree in sign and rough size. Viral videos are signal, not noise, and are never dropped on outlier grounds; the only rows removed are the sub-floor view drops and the duration/Shorts exclusions, both counted.
 
 ## Practical-significance thresholds (declared now)
 
-- **Presence decision rule:** (a) the channel-resampled 95% interval must exclude 0 (the effect is real), AND (b) the point estimate must reach **+10% median views-per-day** (it is meaningful). "Present but trivial" = real but under +10%. **"Inconclusive"** = the interval is wide enough that +10% falls inside it (a power failure, reported as inconclusive, never as a null or as "put a face on it" support). If the feasibility gate's contributing-channel count stays under 30 even at the ±240-day fallback, the result is inconclusive, not trivial.
+- **Presence decision rule:** (a) the channel-resampled 95% interval must exclude 0 (the effect is real), AND (b) the point estimate must reach **+10% median views-per-day** (it is meaningful). At our sample size (a) is near-automatic, so (b) is the operative bar. "Present but trivial" = real but under +10%. **"Inconclusive"** = the interval is wide enough that +10% falls inside it (a power failure, reported as inconclusive, never as a null or as "put a face on it" support). If the feasibility gate's contributing-channel count stays under 30 even at the ±240-day fallback, the result is inconclusive, not trivial.
 - **Count:** each additional-face step must move the median by at least **5%**, with its interval clear of zero, to count as a real step. Otherwise the curve is reported as flat past presence.
 
 ## Locked holdout
@@ -66,11 +66,13 @@ The rank-based primary comparison is inherently robust to viral outliers (nothin
 
 At our scale, statistical significance is meaningless (any non-zero effect is "significant"), so we de-emphasize p-values and report effect sizes, confidence intervals that account for channels not being independent, and the practical-significance thresholds above. Every relationship is correlational; the data is observational and nothing was randomized. The headline describes only channels that *mix* face and no-face thumbnails; it does not generalize to always-face or never-face channels, and that mix/always/never split is reported.
 
+**Why views-per-day is the outcome, not click-through.** Views-per-day is what creators care about; click-through matters only insofar as it drives views. So a face lifting clicks without moving views-per-day is a finding, not a metric limitation. We claim only that the click advantage did not survive to views *in our data*, not that faces affect nothing but clicks, since views-per-day is downstream of the platform's distribution, which we can't observe.
+
 ## Planned robustness checks
 
 - [ ] Headline holds under alternative minimum-age cutoffs (30 / 90 / 180 days).
 - [ ] Headline holds when the largest 1% of channels are excluded.
-- [ ] Subgroup check: same direction within each major niche and channel-size band (holds in at least 3 of 4 size tiers).
+- [ ] Subgroup check: same direction within each major niche and channel-size band (holds in at least 3 of 4 size tiers); a majority-of-tiers direction flip is reported and explained, not suppressed.
 - [ ] Holdout replicates the exploration-set result.
 - [ ] Pooled vs. confounder-adjusted vs. within-channel results compared side by side.
 - [ ] Three analyses (log / rank-robust / winsorized) agree.

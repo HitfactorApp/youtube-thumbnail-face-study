@@ -44,7 +44,7 @@ Latest known total views divided by days since publish. Heavily skewed by viral 
 | Thumbnail | Image loads | No image, no face signal; excluded and counted. |
 | Channel varies | ≥ ~20 qualifying videos, both styles present | The within-channel comparison only exists for channels that mix both (§2). Exact floors in the pre-reg. |
 
-The ad-driven classifier is model-derived: we report its exclusion rate by face-presence, since a large face/no-face gap there would itself caveat the estimate.
+The ad-driven classifier is model-derived: we report its exclusion rate by face-presence, since a large face/no-face gap there would itself caveat the estimate. We likewise report the visibility-filter drop rate by face-presence: if underperforming face videos are pulled more often, survivors bias the face side upward, and the split bounds the visible asymmetry (it can't see already-deleted videos, so it bounds, not corrects).
 
 **Population:** filled in at pre-registration from the holdout/exploration split, counted on metadata only.
 
@@ -68,11 +68,13 @@ We classify each variable before controlling, because controlling the wrong one 
 - **Feasibility gate (locked before touching views).** A channel contributes only if a face video has a no-face match inside the window; many switcher channels change style across months and may lack one. We count contributing channels on the holdout before any outcome number. If fewer than 30 contribute, the window widens once to ±240 days; below 30 again, the result is inconclusive. (30 is the bootstrap-stability floor.)
 - **Robustness:** re-run within the same content format (and topic group where available). Survival weakens "it's just topic"; collapse is itself the finding.
 - **Sensitivity:** the effect with and without publish-year and video length.
-- **Placebo (negative control):** shuffle the face flag among the videos *within each channel's matched sets*, preserving the local face rate but breaking the video-to-flag link, and run the identical pipeline. A non-zero lift there means the pipeline manufactures lift from the matching structure; faces beating this shuffled baseline is the real test. (A content placebo like thumbnail color is rejected: color plausibly affects clicks, so it isn't outcome-inert.)
+- **Placebo (negative control):** shuffle the face flag among the videos *within each channel's matched sets*, preserving the local face rate but breaking the video-to-flag link, and run the identical pipeline. A non-zero lift there means the pipeline manufactures lift from the matching structure; faces beating this shuffled baseline is the real test. It tests only that, not the topic confound: the shuffle breaks the face/topic link the critique relies on, so topic stays addressed only partially (by the time-matched design + the within-format run) and remains a stated residual confounder. (A content placebo like thumbnail color is rejected: color plausibly affects clicks, so it isn't outcome-inert.)
 
 **Locked headline wording** (we keep these qualifiers even when the number lands clean):
 
-> *"Among channels that use both face and no-face thumbnails, comparing videos from the same channel published in the same period, those with a face get a median X% more views-per-day. This is an association, not a controlled test: creators may pair faces with other choices, such as topic and title, that we cannot fully separate."*
+> *"Among channels that use both face and no-face thumbnails, comparing videos from the same channel published within [the actual matched window, e.g. four months] of each other, those with a face get a median X% more views-per-day. This is an association, not a controlled test: creators may pair faces with other choices, such as topic and title, that we cannot fully separate."*
+
+The headline names the window actually used (±120 or the ±240 fallback), never a generic "same period," so the fallback can't inflate the apparent tightness of the control.
 
 The bare "videos with a face do better within a channel" is not allowed as a headline.
 
@@ -93,7 +95,7 @@ Split by whole channels, never random videos (a random-video split puts the same
 
 At our scale everything is statistically "significant," so the thresholds are the study.
 
-- **Presence decision rule:** (a) the channel-resampled 95% interval excludes 0 (the effect is real), AND (b) the point estimate reaches **+10%** (it is meaningful). "Present but trivial" = real but under +10%. **"Inconclusive"** = interval wide enough that +10% sits inside it (a power failure, reported as inconclusive, never as a null). If the §5 feasibility gate stays under 30 contributing channels even at the widened window, the result is inconclusive, not trivial.
+- **Presence decision rule:** (a) the channel-resampled 95% interval excludes 0 (the effect is real), AND (b) the point estimate reaches **+10%** (it is meaningful). At this sample size (a) is near-automatic, so (b) is the operative bar. "Present but trivial" = real but under +10%. **"Inconclusive"** = interval wide enough that +10% sits inside it (a power failure, reported as inconclusive, never as a null). If the §5 feasibility gate stays under 30 contributing channels even at the widened window, the result is inconclusive, not trivial.
 - **Count:** each additional-face step must move the median **≥ 5%** with its interval clear of 0 to count as a real step.
 - **Cell minimums are in distinct channels, not videos** (channels are the independent unit).
 - **Anti-fishing:** exactly two confirmatory analyses (presence, count shape), each one pre-specified spec on the holdout. Everything else (age cutoffs, format on/off, length covariate, subgroups) is robustness meant to show the headline doesn't move; subgroups are FDR-corrected and labeled exploratory. We keep a registry of every run. The winner's curse is defused by the holdout, provided the primary spec and the feasibility-gate fallback are locked before the holdout is touched.
