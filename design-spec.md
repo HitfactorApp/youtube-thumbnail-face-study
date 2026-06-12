@@ -169,6 +169,16 @@ This gate is the face-study analog of the leakage audit: faces can't leak (untra
 - **State the sampling frame concretely** (`02-standards` requires more than "not a random sample"): our channels entered via the ingest / prospecting / onboarding funnel, skewing business/creator-economy, English, mid-to-large. The report ships the channel size + niche distribution so the reader can bound generalization. Pre-registered as a metadata-only output.
 - **Report per-niche heterogeneity as a feature, not a single number.** The within-channel face effect almost certainly differs by niche (stronger for personality-driven, weaker for ambient/music/compilation). Report the **distribution of per-niche within-channel effects** (median + IQR across niches), which is more honest, more citable ("faces lift VPD in X of Y niches; strongest in Z"), and directly addresses the §2 switcher-generalizability concern by showing *where* the effect lives.
 
+### 11. Data release (de-identified, ToS-compliant)
+
+Per the lab-wide rule in `protocol/03-preregistration.md` § "Data release & the YouTube API Terms of Service":
+
+- **We release a de-identified, methods-reproduction dataset** (`dataset/`) alongside the binned aggregates (`aggregates/`). Columns: `video_hash, channel_hash, has_face, n_faces, vpd, publish_quarter, niche`. IDs are **HMAC-SHA256 hashed with a salt we never publish**, so the channel-clustering structure survives for replicators (which rows share a channel) while the YouTube IDs do not (one-way, not rainbow-tableable).
+- **Why not raw rows / real IDs:** the YouTube API Developer Policies prohibit publishing API Data keyed to resource IDs with derived columns (III.E.4.h derived-data; III.E.2 cross-content-owner aggregation). Removing the IDs takes the row out of that category. Verified June 2026.
+- **Honest framing:** the dataset reproduces our **statistics**, not our **measurement**. A replicator can re-run the within-channel contrast, the clustering, and the bootstrap and catch a coding or specification error; they cannot re-fetch the thumbnail or the view count to check our `has_face` labels or `vpd` values. The measurement defense is the detector-validation gate, not the dataset. This is stated in the dataset README.
+- **Re-identification is not a real risk:** `vpd` is a point-in-time snapshot (the exact views at capture), which is unrepeatable, so value-join re-identification from someone's own YouTube copy does not work. Noted in the README rather than perturbing the data.
+- [ ] **Final legal glance:** data-release reviewed against the current API ToS before the publish push (carried on the publish checklist; the ToS can change).
+
 ## Sign-off
 
 - [x] Question on-brand / citable / defensible / benchmark-filling, written down with prior-exposure disclosed
