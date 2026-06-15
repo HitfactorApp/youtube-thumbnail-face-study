@@ -1,0 +1,7 @@
+side,face_count_bin,effect_vs_1face_pct,n_videos,n_channels
+exploration,2,-11.24,37316,5986
+exploration,3,-2.38,5326,1783
+exploration,4+,-3.04,1521,675
+holdout,2,-6.24,9532,1508
+holdout,3,-9.27,1311,437
+holdout,4+,3.6,309,162
