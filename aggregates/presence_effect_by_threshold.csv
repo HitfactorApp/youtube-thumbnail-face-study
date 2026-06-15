@@ -1,0 +1,9 @@
+side,size_threshold_pct,faced_effect_on_views_pct,ci_lo_pct,ci_hi_pct,effect_no_age_control_pct,n_channels,n_videos
+exploration,0.5,-10.22,-11.66,-8.72,-11.5,11844,869874
+exploration,1.0,-8.88,-10.28,-7.45,-9.93,11800,863532
+exploration,2.0,-6.8,-8.24,-5.33,-7.58,11317,831446
+exploration,4.0,-4.55,-6.35,-2.74,-5.44,9904,750440
+holdout,0.5,-8.13,-10.95,-5.26,-9.36,3048,223536
+holdout,1.0,-7.08,-9.94,-4.22,-8.12,3019,222943
+holdout,2.0,-6.36,-9.31,-3.32,-7.07,2908,216939
+holdout,4.0,-5.42,-9.05,-1.84,-6.16,2515,194665

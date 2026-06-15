@@ -1,0 +1,238 @@
+---
+title: "Replicate: Do Thumbnail Faces Get More Views?"
+subtitle: "A self-contained reproduction of the study's headline from the public de-identified dataset"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    code-fold: false
+    fig-width: 7
+    fig-height: 4
+    embed-resources: true
+execute:
+  echo: true
+  warning: false
+---
+
+## What this notebook is
+
+This notebook reproduces the published headline of the study **"Do Thumbnail Faces Get
+More Views?"** using nothing but the public de-identified dataset shipped beside it
+(`thumbnail_faces_vpd_deidentified.csv`) and three standard Python libraries. There are
+**no proprietary inputs**: no raw YouTube data, no real video or channel identifiers, no
+face-detection model, no database. Every face measurement (`face_present`, `n_faces`,
+`largest_face_area_pct`) is a *given column* in the released file — this notebook consumes
+those measurements, it does not recompute them.
+
+**What it proves, and what it does not.** It re-derives our *statistics*: a replicator can
+re-run the within-channel contrast, the channel clustering, and the bootstrap, and catch a
+coding or specification error. It does **not** let anyone re-verify the underlying face
+labels or view counts, because the raw thumbnails and identifiers are not in the dataset by
+design (YouTube's API terms forbid republishing them). This is **methods reproduction, not
+measurement verification** — the measurement is defended by the detector-validation gate
+described in the methodology, not by this file.
+
+The headline you should reproduce: **within a channel, a face on the thumbnail is associated
+with about 6% fewer views** (held-out estimate ≈ −6.4%), holding video age constant.
+
+## Setup
+
+```{python}
+from pathlib import Path
+import numpy as np
+import pandas as pd
+
+# The released dataset sits next to this notebook.
+CSV = Path("thumbnail_faces_vpd_deidentified.csv")
+df = pd.read_csv(CSV)
+
+# Locked parameters (identical to the pre-registration; see methodology.md).
+VIEW_FLOOR = 10        # rows below this were already excluded when the file was built
+MIN_AGE_DAYS = 90      # ditto
+T_PRIMARY = 2.0        # "a face" = largest box >= 2% of the thumbnail (primary threshold)
+T_CURVE = [0.5, 1.0, 2.0, 4.0]
+BOOTSTRAP_N = 10_000
+SEED = 0
+
+print(f"rows: {len(df):,}   channels: {df.channel_hash.nunique():,}")
+df.head(3)
+```
+
+The file already carries only analysis-eligible rows (the view floor and the 90-day
+minimum-age filter were applied when it was built), so no further row filtering is needed
+beyond restricting to the channels that use *both* styles (next section).
+
+## The estimator
+
+The headline is a **channel fixed-effects regression of `log(views)` on the face flag plus
+`log(age)`**, fit on channels that use both face and no-face thumbnails, with a confidence
+interval from a **whole-channel bootstrap** (resample channels, never videos).
+
+Three pieces, each one line of reasoning:
+
+1. **Mix-channel restriction.** A within-channel comparison only exists for channels that
+   have *both* face and no-face videos. Always-face and never-face channels carry no
+   identifying variation and drop out. This defines who the number describes.
+2. **Channel fixed effects + age control.** We subtract each channel's own mean from every
+   column ("within-transform" / demeaning). That absorbs every stable channel trait — size,
+   niche, era — so we are comparing a channel only to itself. We add `log(age)` as a
+   covariate because the whole dataset was measured on a single clock, so a video's age is
+   really *when we captured its views*; controlling it removes that measurement-timing
+   artifact. (Equivalently, regressing `log(views)` on `faced + log(age)` gives the identical
+   face coefficient as regressing `log(views_per_day)` on `faced + log(age)` — views-per-day
+   only shifts the age coefficient by one. We keep views so the artifact is not inside the
+   outcome.)
+3. **Whole-channel bootstrap.** Videos in a channel are not independent, so the resampling
+   unit is the channel, not the video. We draw channels with replacement, refit, and repeat.
+
+```{python}
+def faced_flag(frame, T):
+    """Boolean: largest face >= T% of the thumbnail."""
+    return (frame["largest_face_area_pct"].to_numpy() >= T)
+
+
+def mix_channels_only(frame, faced):
+    """Keep only channels carrying BOTH styles (the estimand)."""
+    ch = frame["channel_hash"].to_numpy()
+    uniq, inv = np.unique(ch, return_inverse=True)
+    n_faced = np.bincount(inv, weights=faced.astype(float))
+    n_total = np.bincount(inv)
+    keep_ch = (n_faced > 0) & (n_faced < n_total)
+    return keep_ch[inv]
+
+
+def within_demean(x, inv):
+    """Subtract each channel's mean (the fixed-effects within-transform)."""
+    means = np.bincount(inv, weights=x) / np.bincount(inv)
+    return x - means[inv]
+
+
+def faced_coef(ly, faced, la, inv):
+    """OLS face coefficient on channel-demeaned columns, with log(age) control."""
+    X = np.column_stack([within_demean(faced, inv), within_demean(la, inv)])
+    y = within_demean(ly, inv)
+    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    return beta[0]
+
+
+def headline(frame, T=T_PRIMARY, n_boot=BOOTSTRAP_N, seed=SEED):
+    """Return (effect%, ci_lo%, ci_hi%, n_channels, n_videos) for one subset."""
+    faced = faced_flag(frame, T).astype(float)
+    keep = mix_channels_only(frame, faced.astype(bool))
+    f = frame.loc[keep]
+    faced = faced[keep]
+    ly = np.log(f["views"].to_numpy(dtype=float))
+    la = np.log(f["age_days"].to_numpy(dtype=float))
+    ch = f["channel_hash"].to_numpy()
+    uniq, inv = np.unique(ch, return_inverse=True)
+
+    b = faced_coef(ly, faced, la, inv)
+
+    # whole-channel bootstrap: resample channels, rebuild rows, refit.
+    k = len(uniq)
+    order = np.argsort(inv, kind="stable")
+    inv_s = inv[order]
+    bounds = np.searchsorted(inv_s, np.arange(k + 1))
+    ch_rows = [order[bounds[i]:bounds[i + 1]] for i in range(k)]
+    rng = np.random.default_rng(seed)
+    boots = np.empty(n_boot)
+    for j in range(n_boot):
+        pick = rng.integers(0, k, k)
+        idx = np.concatenate([ch_rows[p] for p in pick])
+        # synthetic channel ids so a channel drawn twice stays two clusters
+        binv = np.repeat(np.arange(k), [len(ch_rows[p]) for p in pick])
+        boots[j] = faced_coef(ly[idx], faced[idx], la[idx], binv)
+
+    pct = lambda c: 100.0 * (np.exp(c) - 1.0)
+    return pct(b), pct(np.percentile(boots, 2.5)), pct(np.percentile(boots, 97.5)), len(uniq), len(f)
+```
+
+## Headline (the held-out result)
+
+The published headline number comes from the held-out 20% of channels (`holdout == 1`) —
+the slice the analysis never used while choosing the specification. The exploration set
+(`holdout == 0`) is the confirming companion.
+
+```{python}
+hold = df[df["holdout"] == 1]
+expl = df[df["holdout"] == 0]
+
+for name, frame in [("HOLDOUT (headline)", hold), ("exploration", expl)]:
+    eff, lo, hi, nch, nv = headline(frame)
+    print(f"{name:20}  faced effect on views: {eff:+.1f}%  "
+          f"(95% {lo:+.1f}..{hi:+.1f})   n_channels={nch:,}  n_videos={nv:,}")
+```
+
+You should see the holdout land at roughly **−6.4% (95% CI ≈ −9.3 to −3.3)** and the
+exploration set at roughly **−6.8%**. Both negative, both intervals excluding zero, and the
+two sides agreeing — the consistency between a sealed holdout and the exploration set is the
+evidence against an over-fit, cherry-picked specification.
+
+The effect is real (the interval excludes zero) but **small** — below the ±10% threshold the
+study set in advance as the bar for a *practically meaningful* effect. So: real, but small,
+and in the opposite direction from the "put a face on it" advice.
+
+## It is not an artifact of the size cutoff
+
+"A face" is defined as a detection whose box is at least 2% of the thumbnail. If that cutoff
+drove the result, the effect would appear at one threshold and vanish at others. It does not:
+the association is negative across every threshold, strengthening as the definition gets more
+inclusive.
+
+```{python}
+import matplotlib.pyplot as plt
+
+rows = []
+for T in T_CURVE:
+    eff, lo, hi, nch, nv = headline(hold, T=T)
+    rows.append((T, eff, lo, hi))
+curve = pd.DataFrame(rows, columns=["threshold_pct", "effect_pct", "ci_lo", "ci_hi"])
+curve
+```
+
+```{python}
+fig, ax = plt.subplots()
+ax.errorbar(curve["threshold_pct"], curve["effect_pct"],
+            yerr=[curve["effect_pct"] - curve["ci_lo"], curve["ci_hi"] - curve["effect_pct"]],
+            fmt="o-", capsize=4, color="#2b6cb0")
+ax.axhline(0, color="#999", lw=1)
+ax.set_xlabel("Face size threshold (% of thumbnail area)")
+ax.set_ylabel("Faced effect on views (%)")
+ax.set_title("Face effect is negative at every size threshold (holdout)")
+ax.text(0.99, 0.02, "Source: Hitfactor Labs", transform=ax.transAxes,
+        ha="right", va="bottom", fontsize=8, color="#888")
+plt.tight_layout()
+plt.show()
+```
+
+## The within-channel design is doing the work
+
+The whole point of comparing a channel to itself is that the naive cross-channel comparison
+points the *other way*. Here is the pooled (no channel control) median views-per-day, faced
+vs. no-face — it looks slightly favorable to faces, the opposite of the within-channel result.
+
+```{python}
+faced_all = faced_flag(df, T_PRIMARY)
+mf = np.median(df.loc[faced_all, "views_per_day"])
+mn = np.median(df.loc[~faced_all, "views_per_day"])
+print(f"pooled median VPD  faced={mf:.2f}  no-face={mn:.2f}  "
+      f"=> {100*(mf-mn)/mn:+.1f}% (cross-channel, CONFOUNDED)")
+print("within-channel (above) is negative; the sign flips. That reversal is")
+print("a Simpson's paradox: bigger, higher-view channels use faces more often.")
+```
+
+## Caveats (carried from the methodology)
+
+- **Observational, not causal.** A face is a creator's choice bundled with others (topic,
+  title, packaging) this design cannot fully separate. Read it as "associated with," never
+  "causes."
+- **Methods reproduction only.** You can re-run the statistics; you cannot re-verify the face
+  labels or view counts from this file (raw data is not republished, by ToS).
+- **Sampling frame.** English-language business/creator-economy channels from the study's own
+  dataset — not a random sample of YouTube.
+- **"Face" = what the detector recognizes** (including cartoons/illustrations), applied
+  identically to every video.
+
+See `methodology.md` and `README.md` for the full method and the dataset's column
+definitions.

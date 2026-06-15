@@ -1,0 +1,7 @@
+side,fork,faced_effect_on_views_pct,ci_lo_pct,ci_hi_pct,n_channels,n_videos
+exploration,all (headline),-6.8,-8.24,-5.33,11317,831446
+exploration,short_<=180s,-16.37,,,2007,103270
+exploration,long_>180s,-5.88,,,11001,713844
+holdout,all (headline),-6.36,-9.31,-3.32,2908,216939
+holdout,short_<=180s,-16.65,,,521,25410
+holdout,long_>180s,-4.98,,,2832,187398

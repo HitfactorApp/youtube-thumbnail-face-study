@@ -1,0 +1,9 @@
+side,size_threshold_pct,n_with_face,n_total,prevalence_pct
+exploration,0.5,420861,946577,44.46
+exploration,1.0,362633,946577,38.31
+exploration,2.0,270187,946577,28.54
+exploration,4.0,154844,946577,16.36
+holdout,0.5,107561,242640,44.33
+holdout,1.0,92650,242640,38.18
+holdout,2.0,69306,242640,28.56
+holdout,4.0,39291,242640,16.19
