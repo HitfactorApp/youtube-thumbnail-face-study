@@ -1,5 +1,9 @@
 # Do Faces in YouTube Thumbnails Drive Views?, Replication Package
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24758052.svg)](https://doi.org/10.5281/zenodo.24758052)
+
+**Published study:** [https://hitfactorapp.com/labs/2026-thumbnails-with-faces/](https://hitfactorapp.com/labs/2026-thumbnails-with-faces/)
+
 A [Hitfactor Labs](https://hitfactorapp.com) study on whether thumbnails with a human face (and more faces) correlate with higher views-per-day, measured **within the same channel** so the result is not just "big channels use faces."
 
 This repository is the public **replication package** for the study. It exists so anyone can audit the design, check that it was pre-registered before we looked at outcomes, and re-derive the published charts from the released aggregate tables.
