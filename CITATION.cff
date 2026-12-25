@@ -6,8 +6,8 @@ authors:
   - family-names: "Heisig"
     given-names: "Matt"
     affiliation: "Hitfactor"
-version: "001-v1.1-zenodo"
-date-released: "2026-12-02"
+version: "001-v1.1.1-zenodo"
+date-released: "2026-12-24"
 doi: "10.5281/zenodo.24758052"
 license: CC-BY-4.0
 url: "https://hitfactorapp.com/labs/2026-thumbnails-with-faces/"
